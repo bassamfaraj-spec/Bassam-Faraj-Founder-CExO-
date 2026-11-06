@@ -25,9 +25,9 @@ public enum MediaQualityGoal: String, CaseIterable, Codable, Sendable, Identifia
         case .qualityFirst:
             nil
         case .sizeFirst:
-            .ultraHD5K
-        case .balanced:
             .ultraHD10K
+        case .balanced:
+            .ultraHD20K
         }
     }
 }
@@ -46,9 +46,39 @@ public enum MediaOutputFormat: String, CaseIterable, Codable, Sendable, Identifi
         case .heif, .jpeg:
             nil
         case .png:
-            .ultraHD5K
-        case .h265, .proRes:
             .ultraHD10K
+        case .h265, .proRes:
+            .ultraHD20K
+        }
+    }
+}
+
+public enum MediaEnhancementFilter: String, CaseIterable, Codable, Sendable, Identifiable {
+    case natural = "Natural"
+    case remarkable = "Remarkable"
+    case cinematicFullRange = "Cinematic Full Range"
+    case noiseGuard = "Noise Guard"
+
+    public var id: String { rawValue }
+
+    public var notes: [String] {
+        switch self {
+        case .natural:
+            return [
+                "Natural filter keeps neutral color balance and baseline sharpening for broad compatibility."
+            ]
+        case .remarkable:
+            return [
+                "Remarkable filter applies dynamic range enhancement, edge-preserving denoise, and adaptive tone mapping."
+            ]
+        case .cinematicFullRange:
+            return [
+                "Cinematic Full Range filter prioritizes deep shadows, highlight retention, and expanded color grading latitude."
+            ]
+        case .noiseGuard:
+            return [
+                "Noise Guard filter prioritizes low-light cleanup and temporal smoothing for real-time communications."
+            ]
         }
     }
 }
@@ -58,6 +88,8 @@ public enum MediaQualityProfile: String, CaseIterable, Codable, Sendable, Identi
     case ultraHD5K = "5K"
     case ultraHD10K = "10K"
     case megapixels84 = "84MP"
+    case ultraHD20K = "20K"
+    case ultraHD24K = "24K"
 
     public var id: String { rawValue }
 
@@ -67,6 +99,8 @@ public enum MediaQualityProfile: String, CaseIterable, Codable, Sendable, Identi
         case .ultraHD5K: return (5120, 2880)
         case .ultraHD10K: return (10240, 5760)
         case .megapixels84: return (12288, 6840)
+        case .ultraHD20K: return (20480, 11520)
+        case .ultraHD24K: return (24576, 13824)
         }
     }
 
@@ -81,6 +115,8 @@ public enum MediaQualityProfile: String, CaseIterable, Codable, Sendable, Identi
         case .ultraHD5K: return 1
         case .ultraHD10K: return 2
         case .megapixels84: return 3
+        case .ultraHD20K: return 4
+        case .ultraHD24K: return 5
         }
     }
 }
@@ -108,20 +144,48 @@ public struct DeviceCapability: Equatable, Hashable, Codable, Sendable {
     public var maxMegapixels: Double
     public var supports10K: Bool
     public var supports84MP: Bool
+    public var supports20K: Bool
+    public var supports24K: Bool
 
-    public init(maxMegapixels: Double, supports10K: Bool, supports84MP: Bool) {
+    public init(
+        maxMegapixels: Double,
+        supports10K: Bool,
+        supports84MP: Bool,
+        supports20K: Bool,
+        supports24K: Bool
+    ) {
         self.maxMegapixels = maxMegapixels
         self.supports10K = supports10K
         self.supports84MP = supports84MP
+        self.supports20K = supports20K
+        self.supports24K = supports24K
     }
 
     public static var current: DeviceCapability {
         #if os(iOS)
-        return DeviceCapability(maxMegapixels: 35, supports10K: false, supports84MP: false)
+        return DeviceCapability(
+            maxMegapixels: 35,
+            supports10K: false,
+            supports84MP: false,
+            supports20K: false,
+            supports24K: false
+        )
         #elseif os(macOS)
-        return DeviceCapability(maxMegapixels: 90, supports10K: true, supports84MP: true)
+        return DeviceCapability(
+            maxMegapixels: 360,
+            supports10K: true,
+            supports84MP: true,
+            supports20K: true,
+            supports24K: true
+        )
         #else
-        return DeviceCapability(maxMegapixels: 20, supports10K: false, supports84MP: false)
+        return DeviceCapability(
+            maxMegapixels: 20,
+            supports10K: false,
+            supports84MP: false,
+            supports20K: false,
+            supports24K: false
+        )
         #endif
     }
 }
@@ -131,6 +195,7 @@ public struct MediaRenderRequest: Equatable, Hashable, Codable, Sendable {
     public var requestedProfile: MediaQualityProfile
     public var qualityGoal: MediaQualityGoal
     public var outputFormat: MediaOutputFormat
+    public var enhancementFilter: MediaEnhancementFilter
     public var modules: [MediaModule]
     public var featureFlags: MediaFeatureFlags
 
@@ -139,6 +204,7 @@ public struct MediaRenderRequest: Equatable, Hashable, Codable, Sendable {
         requestedProfile: MediaQualityProfile,
         qualityGoal: MediaQualityGoal,
         outputFormat: MediaOutputFormat,
+        enhancementFilter: MediaEnhancementFilter = .remarkable,
         modules: [MediaModule] = [.teamExport, .assistant],
         featureFlags: MediaFeatureFlags = .init()
     ) {
@@ -146,6 +212,7 @@ public struct MediaRenderRequest: Equatable, Hashable, Codable, Sendable {
         self.requestedProfile = requestedProfile
         self.qualityGoal = qualityGoal
         self.outputFormat = outputFormat
+        self.enhancementFilter = enhancementFilter
         self.modules = modules
         self.featureFlags = featureFlags
     }
@@ -239,7 +306,7 @@ public actor HiResMediaPipeline {
         let result = MediaRenderResult(
             resolvedProfile: policy.profile,
             fallbackApplied: resolved.fallbackApplied || policy.profile != resolved.profile,
-            notes: resolved.notes + policy.notes + integrationNotes(for: request)
+            notes: resolved.notes + policy.notes + request.enhancementFilter.notes + integrationNotes(for: request)
         )
         jobs[id]?.result = result
         jobs[id]?.status = .completed
@@ -254,6 +321,8 @@ public actor HiResMediaPipeline {
         let supported = MediaQualityProfile.allCases.filter { profile in
             if profile == .megapixels84, !capability.supports84MP { return false }
             if profile == .ultraHD10K, !capability.supports10K { return false }
+            if profile == .ultraHD20K, !capability.supports20K { return false }
+            if profile == .ultraHD24K, !capability.supports24K { return false }
             return profile.megapixels <= capability.maxMegapixels
         }
 
@@ -327,6 +396,7 @@ public actor HiResMediaPipeline {
         } else {
             notes.append("Video chat integration disabled by feature flag.")
         }
+        notes.append("Enhancement filter: \(request.enhancementFilter.rawValue).")
         if request.featureFlags.earlyAccessOnly {
             notes.append("Rollout flag: early access only.")
         }
@@ -355,6 +425,8 @@ public enum HiResEngineeringHandoffGenerator {
         let compatible = MediaQualityProfile.allCases.filter { profile in
             if profile == .megapixels84 && !capability.supports84MP { return false }
             if profile == .ultraHD10K && !capability.supports10K { return false }
+            if profile == .ultraHD20K && !capability.supports20K { return false }
+            if profile == .ultraHD24K && !capability.supports24K { return false }
             return profile.megapixels <= capability.maxMegapixels
         }
         return compatible.contains(request.requestedProfile) ? request.requestedProfile : (compatible.last ?? .ultraHD4K)
@@ -376,9 +448,10 @@ public enum HiResEngineeringHandoffGenerator {
             "## Feature Scope",
             "- Target platforms: \(request.platform.rawValue).",
             "- Initial modules: \(request.modules.map(\.rawValue).joined(separator: ", ")).",
-            "- Resolution profiles: 4K (3840x2160), 5K (5120x2880), 10K (10240x5760), 84MP (12288x6840).",
+            "- Resolution profiles: 4K (3840x2160), 5K (5120x2880), 10K (10240x5760), 84MP (12288x6840), 20K (20480x11520), 24K (24576x13824).",
             "- Quality mode: \(request.qualityGoal.rawValue).",
             "- Preferred output format: \(request.outputFormat.rawValue).",
+            "- Enhancement filter: \(request.enhancementFilter.rawValue).",
             "",
             "## Rendering and Compression Rules",
             "- Use visually lossless defaults when quality mode is Quality First.",
@@ -408,14 +481,15 @@ public enum HiResEngineeringHandoffGenerator {
             "- Ticket 6: Release operations for phased rollout, telemetry, and rollback gates.",
             "",
             "## Acceptance Criteria",
-            "- Users can choose 4K, 5K, 10K, or 84MP profiles from app controls.",
+            "- Users can choose 4K, 5K, 10K, 84MP, 20K, or 24K profiles from app controls.",
             "- Unsupported profiles fallback automatically without app failure.",
             "- Progress state is visible while background work is running.",
             "- FaceTime/video-chat workflows remain available on supported APIs and degrade safely when not.",
+            "- Enhancement filtering is selectable and included in engineering packet output.",
             "",
             "## Device Matrix",
-            "- iOS baseline: supports 4K/5K; 10K/84MP gated to higher capability devices.",
-            "- macOS high-end: supports 4K/5K/10K and 84MP where hardware budget allows.",
+            "- iOS baseline: supports 4K/5K; 10K/84MP/20K/24K gated to higher capability devices.",
+            "- macOS high-end: supports 4K/5K/10K/84MP/20K/24K where hardware budget allows.",
             "- Web target: supports exported media handoff and adaptive fallback based on runtime constraints.",
             "",
             "## Performance Budgets",
@@ -423,9 +497,114 @@ public enum HiResEngineeringHandoffGenerator {
             "- 5K render target: under 3.0 seconds for common short assets.",
             "- 10K render target: under 6.0 seconds on high-end devices.",
             "- 84MP still-image compression: under 4.0 seconds on high-end devices.",
+            "- 20K render target: under 10.0 seconds on high-end devices with thermal budget.",
+            "- 24K render target: under 14.0 seconds on high-end devices with staged processing.",
             "",
             "## Handoff Note",
             "- This packet is implementation-ready and can be shared with engineering immediately while feature flags keep early access controlled."
+        ].joined(separator: "\n")
+    }
+}
+
+
+public enum LiveCommunicationChannel: String, CaseIterable, Codable, Sendable, Identifiable {
+    case liveVideo = "Live Video"
+    case realTimeText = "Real-Time Text Chat"
+    case onDemandVoice = "On-Demand Voice"
+
+    public var id: String { rawValue }
+}
+
+public enum LiveCommunicationLatencyTier: String, CaseIterable, Codable, Sendable, Identifiable {
+    case ultraLow = "Ultra-Low Latency"
+    case low = "Low Latency"
+    case balanced = "Balanced"
+
+    public var id: String { rawValue }
+}
+
+public struct LiveCommunicationRequest: Equatable, Hashable, Codable, Sendable {
+    public var channels: [LiveCommunicationChannel]
+    public var minimumVideoProfile: MediaQualityProfile
+    public var enhancementFilter: MediaEnhancementFilter
+    public var latencyTier: LiveCommunicationLatencyTier
+    public var supportsRealtime: Bool
+    public var supportsOnDemandReplay: Bool
+    public var maximumParticipants: Int
+
+    public init(
+        channels: [LiveCommunicationChannel] = LiveCommunicationChannel.allCases,
+        minimumVideoProfile: MediaQualityProfile = .ultraHD20K,
+        enhancementFilter: MediaEnhancementFilter = .remarkable,
+        latencyTier: LiveCommunicationLatencyTier = .low,
+        supportsRealtime: Bool = true,
+        supportsOnDemandReplay: Bool = true,
+        maximumParticipants: Int = 500
+    ) {
+        self.channels = channels
+        self.minimumVideoProfile = minimumVideoProfile
+        self.enhancementFilter = enhancementFilter
+        self.latencyTier = latencyTier
+        self.supportsRealtime = supportsRealtime
+        self.supportsOnDemandReplay = supportsOnDemandReplay
+        self.maximumParticipants = max(2, maximumParticipants)
+    }
+}
+
+public enum RealtimeCommunicationHandoffGenerator {
+    @discardableResult
+    public static func write(to directory: URL, request: LiveCommunicationRequest) throws -> URL {
+        let body = markdown(request: request)
+        let url = directory.appendingPathComponent("Realtime_Communication_Handoff.md")
+        try Data(body.utf8).write(to: url)
+        return url
+    }
+
+    private static func markdown(request: LiveCommunicationRequest) -> String {
+        [
+            "# Realtime Communication Handoff",
+            "",
+            "## Mission",
+            "- Deliver full-range communication with live video, text chat, and on-demand voice for participants.",
+            "- Keep communication available with graceful fallback, policy-controlled quality tiers, and moderation-ready architecture.",
+            "",
+            "## Channel Set",
+            "- Channels: \(request.channels.map(\.rawValue).joined(separator: ", ")).",
+            "- Realtime enabled: \(request.supportsRealtime ? "yes" : "no").",
+            "- On-demand replay enabled: \(request.supportsOnDemandReplay ? "yes" : "no").",
+            "- Maximum participants target: \(request.maximumParticipants).",
+            "",
+            "## Media and Filtering Baseline",
+            "- Minimum video profile: \(request.minimumVideoProfile.rawValue).",
+            "- Enhancement filter: \(request.enhancementFilter.rawValue).",
+            "- Latency tier: \(request.latencyTier.rawValue).",
+            "",
+            "## Functional Requirements",
+            "- Provide live room creation with host controls and participant permissions.",
+            "- Enable real-time text chat synchronized with live sessions.",
+            "- Enable on-demand voice message capture/playback inside each room.",
+            "- Keep message delivery ordered with retry-safe acknowledgements.",
+            "- Provide adaptive fallback when device or network cannot sustain target video profile.",
+            "",
+            "## Reliability and Safety",
+            "- Track session health (join failures, reconnects, packet loss, media downgrade events).",
+            "- Keep moderation hooks for spam, abuse, and emergency room closure.",
+            "- Protect private user data and avoid writing secrets or personal identifiers to logs.",
+            "",
+            "## Suggested Service Layout",
+            "- Signaling service: room creation, participant presence, and ICE negotiation.",
+            "- Media service: real-time video/voice transport with adaptive bitrate.",
+            "- Messaging service: durable real-time text events with replay cursor support.",
+            "- Archive service: policy-controlled on-demand voice and optional meeting snapshots.",
+            "",
+            "## Acceptance Criteria",
+            "- Participants can join a room and communicate over live video, text, and voice paths.",
+            "- Session remains functional under moderate packet loss by auto-reducing media profile.",
+            "- On-demand voice messages can be recorded, stored, and replayed in-room.",
+            "- Moderation controls can mute, remove, and block problematic participants.",
+            "",
+            "## Delivery Note",
+            "- This handoff is implementation-ready and designed for phased launch with telemetry gates."
         ].joined(separator: "\n")
     }
 }

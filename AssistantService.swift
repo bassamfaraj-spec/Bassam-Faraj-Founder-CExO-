@@ -37,13 +37,17 @@ public final class AssistantService {
     - RestoreVerifyTool()
     - RunInitiativeTool(focus: String, includeContactRouting: Bool)
     - GenerateKeelportCascadeTool(focus: String, includeAppStoreConnectChecklist: Bool, includeAdultAndSubstanceSafety: Bool) for AR Infusion membership, category, and cascade planning
-    - GenerateHiResHandoffTool(platform: String, profile: String, qualityGoal: String, format: String, faceTimeIntegration: Bool, videoChatIntegration: Bool, earlyAccessOnly: Bool) for hi-res rendering/compression engineering handoffs
+    - GenerateHiResHandoffTool(platform: String, profile: String, qualityGoal: String, format: String, filter: String, faceTimeIntegration: Bool, videoChatIntegration: Bool, earlyAccessOnly: Bool) for hi-res rendering/compression engineering handoffs
+    - GenerateRealtimeCommunicationHandoffTool(channels: String, minimumVideoProfile: String, latencyTier: String, filter: String, realtimeEnabled: Bool, onDemandReplayEnabled: Bool, maximumParticipants: Int) for live video/text/voice communication architecture
+    - RunRoomScaleARRolloutTool(roomName: String, wifiAlias: String, privateJoinCapacity: Int, focus: String) for room and Wi-Fi AR infusion rollout with private access
+    - RunGlobalPilotLaunchTool(focus: String, cohortSize: Int) for one-click coming-soon pilot launch package generation
+    - RunSystemCleanSweepTool(cleanupGeneratedFiles: Bool, cleanupCachedEntitlements: Bool, cleanupAssistantMessages: Bool, cleanupResetMediaState: Bool, cleanupRecordReport: Bool) for local cleanup and reset workflows
     """
 
     #if canImport(FoundationModels)
     @available(iOS 26.0, macOS 26.0, *)
     private var fmTools: [any Tool] {
-        [GenerateDocsTool(), CreateInvoiceTool(), RestoreVerifyTool(), RunInitiativeTool(), GenerateKeelportCascadeTool(), GenerateHiResHandoffTool()]
+        [GenerateDocsTool(), CreateInvoiceTool(), RestoreVerifyTool(), RunInitiativeTool(), GenerateKeelportCascadeTool(), GenerateHiResHandoffTool(), GenerateRealtimeCommunicationHandoffTool(), RunRoomScaleARRolloutTool(), RunGlobalPilotLaunchTool(), RunSystemCleanSweepTool()]
     }
     #endif
 

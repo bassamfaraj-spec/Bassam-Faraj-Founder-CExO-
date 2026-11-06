@@ -15,12 +15,14 @@ struct AssistantMessage: Identifiable, Equatable {
 }
 
 struct AssistantView: View {
+    private static let greetingText = "Hi! I’m Phoenix. How can I help?"
+
     @State private var input: String = ""
     @State private var isSending: Bool = false
     @State private var streaming: Bool = true
     @State private var localOnly: Bool = false
     @State private var messages: [AssistantMessage] = [
-        .init(role: .assistant, text: "Hi! I’m Phoenix. How can I help?")
+        .init(role: .assistant, text: Self.greetingText)
     ]
 
     var body: some View {
@@ -82,6 +84,11 @@ struct AssistantView: View {
         .onReceive(NotificationCenter.default.publisher(for: .assistantActionStatus)) { note in
             if let msg = note.userInfo?[AssistantStatusKeys.message] as? String {
                 messages.append(.init(role: .assistant, text: msg))
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .assistantRunSystemCleanSweep)) { note in
+            if (note.userInfo?[AssistantActionKeys.cleanupAssistantMessages] as? Bool) == true {
+                messages = [.init(role: .assistant, text: Self.greetingText)]
             }
         }
     }

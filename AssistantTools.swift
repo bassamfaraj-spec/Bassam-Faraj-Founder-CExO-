@@ -16,7 +16,6 @@ struct GenerateDocsTool: Tool {
     }
 
     func call(arguments: Arguments) async throws -> String {
-        // We cannot directly call SwiftUI view methods here. Return a plan.
         let summary = bodyOnlySummary(arguments.bodyOnly)
         DispatchQueue.main.async {
             NotificationCenter.default.post(name: .assistantGenerateDocs, object: nil, userInfo: [AssistantActionKeys.bodyOnly: arguments.bodyOnly])
@@ -185,7 +184,7 @@ struct GenerateHiResHandoffTool: Tool {
         @Guide(description: "Target platform")
         var platform: String
 
-        @Guide(description: "Quality profile (4K, 5K, 10K, 84MP)")
+        @Guide(description: "Quality profile (4K, 5K, 10K, 84MP, 20K, 24K)")
         var profile: String
 
         @Guide(description: "Quality goal (Quality First, Size First, Balanced)")
@@ -193,6 +192,9 @@ struct GenerateHiResHandoffTool: Tool {
 
         @Guide(description: "Output format (HEIF, JPEG, PNG, H.265, ProRes)")
         var format: String
+
+        @Guide(description: "Enhancement filter (Natural, Remarkable, Cinematic Full Range, Noise Guard)")
+        var filter: String
 
         @Guide(description: "FaceTime integration enabled")
         var faceTimeIntegration: Bool
@@ -211,12 +213,155 @@ struct GenerateHiResHandoffTool: Tool {
                 AssistantActionKeys.mediaProfile: arguments.profile,
                 AssistantActionKeys.mediaQualityGoal: arguments.qualityGoal,
                 AssistantActionKeys.mediaFormat: arguments.format,
+                AssistantActionKeys.mediaFilter: arguments.filter,
                 AssistantActionKeys.faceTimeIntegration: arguments.faceTimeIntegration,
                 AssistantActionKeys.videoChatIntegration: arguments.videoChatIntegration,
                 AssistantActionKeys.mediaEarlyAccessOnly: arguments.earlyAccessOnly
             ])
         }
-        return "Hi-res engineering handoff queued for \(arguments.platform), \(arguments.profile), \(arguments.qualityGoal), \(arguments.format)."
+        return "Hi-res engineering handoff queued for \(arguments.platform), \(arguments.profile), \(arguments.qualityGoal), \(arguments.format), filter \(arguments.filter)."
+    }
+}
+
+@available(iOS 26.0, macOS 26.0, *)
+struct GenerateRealtimeCommunicationHandoffTool: Tool {
+    let name = "generateRealtimeCommunicationHandoff"
+    let description = "Create a realtime communication handoff for live video, text chat, and on-demand voice."
+
+    @Generable
+    struct Arguments {
+        @Guide(description: "Channels as comma-separated names (Live Video, Real-Time Text Chat, On-Demand Voice)")
+        var channels: String
+
+        @Guide(description: "Minimum video profile (10K, 84MP, 20K, 24K)")
+        var minimumVideoProfile: String
+
+        @Guide(description: "Latency tier (Ultra-Low Latency, Low Latency, Balanced)")
+        var latencyTier: String
+
+        @Guide(description: "Enhancement filter")
+        var filter: String
+
+        @Guide(description: "Realtime enabled")
+        var realtimeEnabled: Bool
+
+        @Guide(description: "On-demand replay enabled")
+        var onDemandReplayEnabled: Bool
+
+        @Guide(description: "Maximum participants")
+        var maximumParticipants: Int
+    }
+
+    func call(arguments: Arguments) async throws -> String {
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .assistantGenerateRealtimeCommunicationHandoff, object: nil, userInfo: [
+                AssistantActionKeys.liveChannels: arguments.channels,
+                AssistantActionKeys.liveMinimumVideoProfile: arguments.minimumVideoProfile,
+                AssistantActionKeys.liveLatencyTier: arguments.latencyTier,
+                AssistantActionKeys.mediaFilter: arguments.filter,
+                AssistantActionKeys.liveRealtimeEnabled: arguments.realtimeEnabled,
+                AssistantActionKeys.liveOnDemandReplayEnabled: arguments.onDemandReplayEnabled,
+                AssistantActionKeys.liveMaximumParticipants: arguments.maximumParticipants
+            ])
+        }
+        return "Realtime communication handoff queued with channels [\(arguments.channels)] at minimum profile \(arguments.minimumVideoProfile)."
+    }
+}
+
+@available(iOS 26.0, macOS 26.0, *)
+struct RunRoomScaleARRolloutTool: Tool {
+    let name = "runRoomScaleARRollout"
+    let description = "Generate room and Wi-Fi AR infusion rollout docs with private join and autonomous workflow plans."
+
+    @Generable
+    struct Arguments {
+        @Guide(description: "Room name")
+        var roomName: String
+
+        @Guide(description: "Wi-Fi alias")
+        var wifiAlias: String
+
+        @Guide(description: "Private join capacity")
+        var privateJoinCapacity: Int
+
+        @Guide(description: "Experience focus")
+        var focus: String
+    }
+
+    func call(arguments: Arguments) async throws -> String {
+        let capacity = max(10, arguments.privateJoinCapacity)
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .assistantRunRoomScaleARRollout, object: nil, userInfo: [
+                AssistantActionKeys.roomName: arguments.roomName,
+                AssistantActionKeys.wifiAlias: arguments.wifiAlias,
+                AssistantActionKeys.privateJoinCapacity: capacity,
+                AssistantActionKeys.pilotFocus: arguments.focus
+            ])
+        }
+        return "Room-scale AR rollout queued for \(arguments.roomName) on \(arguments.wifiAlias) with private capacity \(capacity)."
+    }
+}
+
+@available(iOS 26.0, macOS 26.0, *)
+struct RunGlobalPilotLaunchTool: Tool {
+    let name = "runGlobalPilotLaunch"
+    let description = "Run all next steps for a coming-soon product-line pilot launch package."
+
+    @Generable
+    struct Arguments {
+        @Guide(description: "Pilot focus")
+        var focus: String
+
+        @Guide(description: "Pilot cohort size")
+        var cohortSize: Int
+    }
+
+    func call(arguments: Arguments) async throws -> String {
+        let resolvedCohort = max(25, arguments.cohortSize)
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .assistantRunGlobalPilotLaunch, object: nil, userInfo: [
+                AssistantActionKeys.pilotFocus: arguments.focus,
+                AssistantActionKeys.pilotCohortSize: resolvedCohort
+            ])
+        }
+        return "Global pilot launch queued for cohort \(resolvedCohort) with focus: \(arguments.focus)."
+    }
+}
+
+@available(iOS 26.0, macOS 26.0, *)
+struct RunSystemCleanSweepTool: Tool {
+    let name = "runSystemCleanSweep"
+    let description = "Run a local clean sweep that removes generated files, clears app caches, and records a cleanup report."
+
+    @Generable
+    struct Arguments {
+        @Guide(description: "Delete generated markdown files")
+        var cleanupGeneratedFiles: Bool
+
+        @Guide(description: "Clear cached entitlement list")
+        var cleanupCachedEntitlements: Bool
+
+        @Guide(description: "Clear assistant message history")
+        var cleanupAssistantMessages: Bool
+
+        @Guide(description: "Reset media UI state to defaults")
+        var cleanupResetMediaState: Bool
+
+        @Guide(description: "Generate cleanup report markdown")
+        var cleanupRecordReport: Bool
+    }
+
+    func call(arguments: Arguments) async throws -> String {
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .assistantRunSystemCleanSweep, object: nil, userInfo: [
+                AssistantActionKeys.cleanupGeneratedFiles: arguments.cleanupGeneratedFiles,
+                AssistantActionKeys.cleanupCachedEntitlements: arguments.cleanupCachedEntitlements,
+                AssistantActionKeys.cleanupAssistantMessages: arguments.cleanupAssistantMessages,
+                AssistantActionKeys.cleanupResetMediaState: arguments.cleanupResetMediaState,
+                AssistantActionKeys.cleanupRecordReport: arguments.cleanupRecordReport
+            ])
+        }
+        return "System clean sweep queued. Generated files: \(arguments.cleanupGeneratedFiles ? "remove" : "keep"); caches: \(arguments.cleanupCachedEntitlements ? "clear" : "keep")."
     }
 }
 

@@ -38,3 +38,36 @@ The repository now includes a `Stealth Privacy Shield` document generator for pe
 - Protect devices, networks, apps, cloud accounts, and shared business systems with least-privilege access and strong authentication.
 - Keep secrets, recovery data, and regulated or sensitive records out of source control and public collaboration channels.
 - Maintain repeatable recovery steps for account compromise, data exposure, and provider escalation.
+
+## Local Clean Sweep Scope
+
+The in-app **System Clean Sweep** capability removes local generated artifacts, clears local entitlement cache state, and can reset communication/media controls to secure defaults.
+
+- Scope is local to the app runtime and export directory.
+- It does **not** directly wipe third-party websites, cloud services, carrier systems, hardware firmware, or external provider accounts.
+- For external systems, use provider-side account controls, credential rotation, access revocation, and audit logs.
+
+## High-Resolution and Realtime Communication Guardrails
+
+For hi-resolution media and live communication workflows:
+
+- Treat 20K/24K output as capability-gated and validate hardware, thermal, and bandwidth limits before broad rollout.
+- Keep graceful fallback enabled so unsupported profiles downgrade safely instead of failing.
+- Apply moderation, abuse controls, and privacy-safe logging when enabling live video, real-time text chat, and on-demand voice.
+
+## Pilot Launch Safety for Coming-Soon Product Lines
+
+For early-access live pilots:
+
+- Enroll trusted pilot cohorts first, with clear terms and explicit moderation policy.
+- Keep telemetry on join success, drop rates, abuse events, and media fallback behavior.
+- Publish capability limits by device class so 20K/24K expectations stay accurate and testable.
+
+## Room + Wi-Fi AR Deployment Safeguards
+
+For whole-room experiences over Wi-Fi:
+
+- Segment traffic for live sessions and moderation control paths.
+- Use private-access invitation workflows and expiring join tokens.
+- Keep least-privilege access for business and personal accounts; never hardcode Apple ID credentials.
+- Keep lifestyle/body-oriented workflows non-medical and non-diagnostic unless reviewed by qualified professionals.

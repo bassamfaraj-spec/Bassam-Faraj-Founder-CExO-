@@ -9,6 +9,10 @@ extension Notification.Name {
     static let assistantGenerateLaunchMobilizationFootprint = Notification.Name("assistant.generateLaunchMobilizationFootprint")
     static let assistantGenerateKeelportCascade = Notification.Name("assistant.generateKeelportCascade")
     static let assistantGenerateHiResHandoff = Notification.Name("assistant.generateHiResHandoff")
+    static let assistantGenerateRealtimeCommunicationHandoff = Notification.Name("assistant.generateRealtimeCommunicationHandoff")
+    static let assistantRunSystemCleanSweep = Notification.Name("assistant.runSystemCleanSweep")
+    static let assistantRunGlobalPilotLaunch = Notification.Name("assistant.runGlobalPilotLaunch")
+    static let assistantRunRoomScaleARRollout = Notification.Name("assistant.runRoomScaleARRollout")
 }
 
 enum AssistantActionKeys {
@@ -24,7 +28,24 @@ enum AssistantActionKeys {
     static let mediaProfile = "mediaProfile"
     static let mediaQualityGoal = "mediaQualityGoal"
     static let mediaFormat = "mediaFormat"
+    static let mediaFilter = "mediaFilter"
     static let faceTimeIntegration = "faceTimeIntegration"
     static let videoChatIntegration = "videoChatIntegration"
     static let mediaEarlyAccessOnly = "mediaEarlyAccessOnly"
+    static let liveChannels = "liveChannels"
+    static let liveMinimumVideoProfile = "liveMinimumVideoProfile"
+    static let liveLatencyTier = "liveLatencyTier"
+    static let liveRealtimeEnabled = "liveRealtimeEnabled"
+    static let liveOnDemandReplayEnabled = "liveOnDemandReplayEnabled"
+    static let liveMaximumParticipants = "liveMaximumParticipants"
+    static let cleanupGeneratedFiles = "cleanupGeneratedFiles"
+    static let cleanupCachedEntitlements = "cleanupCachedEntitlements"
+    static let cleanupAssistantMessages = "cleanupAssistantMessages"
+    static let cleanupResetMediaState = "cleanupResetMediaState"
+    static let cleanupRecordReport = "cleanupRecordReport"
+    static let pilotFocus = "pilotFocus"
+    static let pilotCohortSize = "pilotCohortSize"
+    static let roomName = "roomName"
+    static let wifiAlias = "wifiAlias"
+    static let privateJoinCapacity = "privateJoinCapacity"
 }

@@ -14,14 +14,33 @@ public struct TeamExportView: View {
     @State private var hasBootRefreshed: Bool = false
     @State private var showingAssistant = false
     @State private var mediaPlatform: MediaTargetPlatform = .iOS
-    @State private var mediaProfile: MediaQualityProfile = .megapixels84
+    @State private var mediaProfile: MediaQualityProfile = .ultraHD20K
     @State private var mediaQualityGoal: MediaQualityGoal = .qualityFirst
     @State private var mediaOutputFormat: MediaOutputFormat = .heif
+    @State private var mediaFilter: MediaEnhancementFilter = .remarkable
     @State private var faceTimeIntegration: Bool = true
     @State private var videoChatIntegration: Bool = true
     @State private var mediaEarlyAccessOnly: Bool = true
     @State private var mediaJobProgress: Double = 0
     @State private var mediaJobID: UUID?
+    @State private var liveVideoEnabled: Bool = true
+    @State private var liveTextEnabled: Bool = true
+    @State private var liveVoiceEnabled: Bool = true
+    @State private var liveMinimumVideoProfile: MediaQualityProfile = .ultraHD20K
+    @State private var liveLatencyTier: LiveCommunicationLatencyTier = .low
+    @State private var liveRealtimeEnabled: Bool = true
+    @State private var liveOnDemandReplayEnabled: Bool = true
+    @State private var liveMaximumParticipants: String = "500"
+    @State private var cleanupGeneratedFiles: Bool = true
+    @State private var cleanupCachedEntitlements: Bool = true
+    @State private var cleanupAssistantMessages: Bool = false
+    @State private var cleanupResetMediaState: Bool = true
+    @State private var cleanupRecordReport: Bool = true
+    @State private var pilotFocus: String = "On-demand live interaction across hardware, software, apps, and services"
+    @State private var pilotCohortSize: String = "150"
+    @State private var roomName: String = "Main Experience Room"
+    @State private var wifiAlias: String = "Primary Wi-Fi"
+    @State private var privateJoinCapacity: String = "50"
 
     public init() {}
 
@@ -41,6 +60,12 @@ public struct TeamExportView: View {
                     }
                     Button("Create ChatGPT Legal eSign Handoff") {
                         generateLegalHandoff()
+                    }
+                    Button("Run Global Pilot Launch (Coming Soon)") {
+                        runGlobalPilotLaunch()
+                    }
+                    Button("Run Room + Wi-Fi AR Rollout") {
+                        runRoomScaleARRollout()
                     }
                     Button("Restore & Verify Purchases") { Task { await restoreAndVerify() } }
                     Button("Manage Subscriptions") { manageSubscriptions() }
@@ -77,6 +102,11 @@ public struct TeamExportView: View {
                             Text(format.rawValue).tag(format)
                         }
                     }
+                    Picker("Enhancement Filter", selection: $mediaFilter) {
+                        ForEach(MediaEnhancementFilter.allCases) { filter in
+                            Text(filter.rawValue).tag(filter)
+                        }
+                    }
                     Toggle("FaceTime integration", isOn: $faceTimeIntegration)
                     Toggle("Video chat integration", isOn: $videoChatIntegration)
                     Toggle("Early access only", isOn: $mediaEarlyAccessOnly)
@@ -84,6 +114,59 @@ public struct TeamExportView: View {
                     Button("Queue Hi-Res Background Processing") { Task { await queueHiResBackgroundProcessing() } }
                     if mediaJobID != nil {
                         ProgressView(value: mediaJobProgress)
+                    }
+                }
+
+                Section("Realtime Communication (Video/Text/Voice)") {
+                    Toggle("Live video", isOn: $liveVideoEnabled)
+                    Toggle("Realtime text chat", isOn: $liveTextEnabled)
+                    Toggle("On-demand voice", isOn: $liveVoiceEnabled)
+                    Picker("Minimum Video Profile", selection: $liveMinimumVideoProfile) {
+                        ForEach(MediaQualityProfile.allCases) { profile in
+                            Text(profile.rawValue).tag(profile)
+                        }
+                    }
+                    Picker("Latency Tier", selection: $liveLatencyTier) {
+                        ForEach(LiveCommunicationLatencyTier.allCases) { tier in
+                            Text(tier.rawValue).tag(tier)
+                        }
+                    }
+                    Toggle("Realtime enabled", isOn: $liveRealtimeEnabled)
+                    Toggle("On-demand replay enabled", isOn: $liveOnDemandReplayEnabled)
+                    TextField("Maximum participants", text: $liveMaximumParticipants)
+                        .keyboardType(.numberPad)
+                    Button("Create Realtime Communication Handoff") {
+                        createRealtimeCommunicationHandoff()
+                    }
+                }
+
+                Section("System Clean Sweep") {
+                    Toggle("Delete generated markdown files", isOn: $cleanupGeneratedFiles)
+                    Toggle("Clear cached entitlements", isOn: $cleanupCachedEntitlements)
+                    Toggle("Clear assistant conversation view", isOn: $cleanupAssistantMessages)
+                    Toggle("Reset media and communication defaults", isOn: $cleanupResetMediaState)
+                    Toggle("Write cleanup report", isOn: $cleanupRecordReport)
+                    Button("Run Full Clean Sweep") {
+                        runSystemCleanSweep()
+                    }
+                }
+
+                Section("Pilot Launch — Product Line Coming Soon") {
+                    TextField("Pilot focus", text: $pilotFocus)
+                    TextField("Pilot cohort size", text: $pilotCohortSize)
+                        .keyboardType(.numberPad)
+                    Button("Run All Next Steps for Pilot Launch") {
+                        runGlobalPilotLaunch()
+                    }
+                }
+
+                Section("Room + Wi-Fi AR Infusion") {
+                    TextField("Room name", text: $roomName)
+                    TextField("Wi-Fi alias", text: $wifiAlias)
+                    TextField("Private join capacity", text: $privateJoinCapacity)
+                        .keyboardType(.numberPad)
+                    Button("Generate Room/Wi-Fi AR Rollout Pack") {
+                        runRoomScaleARRollout()
                     }
                 }
 
@@ -184,6 +267,10 @@ public struct TeamExportView: View {
                let value = MediaOutputFormat(rawValue: raw) {
                 mediaOutputFormat = value
             }
+            if let raw = note.userInfo?[AssistantActionKeys.mediaFilter] as? String,
+               let value = MediaEnhancementFilter(rawValue: raw) {
+                mediaFilter = value
+            }
             if let value = note.userInfo?[AssistantActionKeys.faceTimeIntegration] as? Bool {
                 faceTimeIntegration = value
             }
@@ -194,6 +281,75 @@ public struct TeamExportView: View {
                 mediaEarlyAccessOnly = value
             }
             createHiResEngineeringHandoff()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .assistantGenerateRealtimeCommunicationHandoff)) { note in
+            if let channels = note.userInfo?[AssistantActionKeys.liveChannels] as? String {
+                applyLiveChannels(from: channels)
+            }
+            if let raw = note.userInfo?[AssistantActionKeys.liveMinimumVideoProfile] as? String,
+               let value = MediaQualityProfile(rawValue: raw) {
+                liveMinimumVideoProfile = value
+            }
+            if let raw = note.userInfo?[AssistantActionKeys.liveLatencyTier] as? String,
+               let value = LiveCommunicationLatencyTier(rawValue: raw) {
+                liveLatencyTier = value
+            }
+            if let raw = note.userInfo?[AssistantActionKeys.mediaFilter] as? String,
+               let value = MediaEnhancementFilter(rawValue: raw) {
+                mediaFilter = value
+            }
+            if let value = note.userInfo?[AssistantActionKeys.liveRealtimeEnabled] as? Bool {
+                liveRealtimeEnabled = value
+            }
+            if let value = note.userInfo?[AssistantActionKeys.liveOnDemandReplayEnabled] as? Bool {
+                liveOnDemandReplayEnabled = value
+            }
+            if let value = note.userInfo?[AssistantActionKeys.liveMaximumParticipants] as? Int {
+                liveMaximumParticipants = String(max(2, value))
+            }
+            createRealtimeCommunicationHandoff()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .assistantRunSystemCleanSweep)) { note in
+            if let value = note.userInfo?[AssistantActionKeys.cleanupGeneratedFiles] as? Bool {
+                cleanupGeneratedFiles = value
+            }
+            if let value = note.userInfo?[AssistantActionKeys.cleanupCachedEntitlements] as? Bool {
+                cleanupCachedEntitlements = value
+            }
+            if let value = note.userInfo?[AssistantActionKeys.cleanupAssistantMessages] as? Bool {
+                cleanupAssistantMessages = value
+            }
+            if let value = note.userInfo?[AssistantActionKeys.cleanupResetMediaState] as? Bool {
+                cleanupResetMediaState = value
+            }
+            if let value = note.userInfo?[AssistantActionKeys.cleanupRecordReport] as? Bool {
+                cleanupRecordReport = value
+            }
+            runSystemCleanSweep()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .assistantRunGlobalPilotLaunch)) { note in
+            if let value = note.userInfo?[AssistantActionKeys.pilotFocus] as? String {
+                pilotFocus = value
+            }
+            if let value = note.userInfo?[AssistantActionKeys.pilotCohortSize] as? Int {
+                pilotCohortSize = String(max(25, value))
+            }
+            runGlobalPilotLaunch()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .assistantRunRoomScaleARRollout)) { note in
+            if let value = note.userInfo?[AssistantActionKeys.roomName] as? String {
+                roomName = value
+            }
+            if let value = note.userInfo?[AssistantActionKeys.wifiAlias] as? String {
+                wifiAlias = value
+            }
+            if let value = note.userInfo?[AssistantActionKeys.privateJoinCapacity] as? Int {
+                privateJoinCapacity = String(max(10, value))
+            }
+            if let value = note.userInfo?[AssistantActionKeys.pilotFocus] as? String {
+                pilotFocus = value
+            }
+            runRoomScaleARRollout()
         }
     }
 
@@ -324,6 +480,247 @@ public struct TeamExportView: View {
         }
     }
 
+    private func createRealtimeCommunicationHandoff() {
+        do {
+            let request = liveCommunicationRequest()
+            let url = try TeamDocumentGenerator.writeRealtimeCommunicationHandoff(
+                to: exportDirectory,
+                request: request
+            )
+            statusMessage = "Realtime communication handoff created: \(url.lastPathComponent)"
+            NotificationCenter.default.post(name: .assistantActionStatus, object: nil, userInfo: [AssistantStatusKeys.message: statusMessage])
+        } catch {
+            statusMessage = "Error: \(error.localizedDescription)"
+            NotificationCenter.default.post(name: .assistantActionStatus, object: nil, userInfo: [AssistantStatusKeys.message: statusMessage])
+        }
+    }
+
+    private func liveCommunicationRequest() -> LiveCommunicationRequest {
+        let parsedParticipants = Int(liveMaximumParticipants.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 500
+        return LiveCommunicationRequest(
+            channels: selectedLiveChannels(),
+            minimumVideoProfile: liveMinimumVideoProfile,
+            enhancementFilter: mediaFilter,
+            latencyTier: liveLatencyTier,
+            supportsRealtime: liveRealtimeEnabled,
+            supportsOnDemandReplay: liveOnDemandReplayEnabled,
+            maximumParticipants: max(2, parsedParticipants)
+        )
+    }
+
+    private func selectedLiveChannels() -> [LiveCommunicationChannel] {
+        var channels: [LiveCommunicationChannel] = []
+        if liveVideoEnabled { channels.append(.liveVideo) }
+        if liveTextEnabled { channels.append(.realTimeText) }
+        if liveVoiceEnabled { channels.append(.onDemandVoice) }
+        return channels.isEmpty ? LiveCommunicationChannel.allCases : channels
+    }
+
+    private func applyLiveChannels(from rawValue: String) {
+        let tokens = rawValue
+            .split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+
+        if tokens.isEmpty {
+            liveVideoEnabled = true
+            liveTextEnabled = true
+            liveVoiceEnabled = true
+            return
+        }
+
+        let normalized = Set(tokens)
+        liveVideoEnabled = normalized.contains { $0.contains("video") }
+        liveTextEnabled = normalized.contains { $0.contains("text") || $0.contains("chat") }
+        liveVoiceEnabled = normalized.contains { $0.contains("voice") || $0.contains("audio") }
+    }
+
+    private func runRoomScaleARRollout() {
+        do {
+            let capacity = max(10, Int(privateJoinCapacity.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 50)
+            privateJoinCapacity = String(capacity)
+
+            let urls = try TeamDocumentGenerator.writeRoomScaleARRolloutBundle(
+                to: exportDirectory,
+                roomName: roomName,
+                wifiAlias: wifiAlias,
+                focus: pilotFocus,
+                privateCapacity: capacity,
+                bodyOnly: bodyOnly
+            )
+
+            let names = urls.map { $0.lastPathComponent }
+            statusMessage = "Room-scale AR rollout package ready.\n" + names.joined(separator: "\n")
+            NotificationCenter.default.post(name: .assistantActionStatus, object: nil, userInfo: [AssistantStatusKeys.message: statusMessage])
+        } catch {
+            statusMessage = "Error: \(error.localizedDescription)"
+            NotificationCenter.default.post(name: .assistantActionStatus, object: nil, userInfo: [AssistantStatusKeys.message: statusMessage])
+        }
+    }
+
+    private func runGlobalPilotLaunch() {
+        do {
+            let cohortSize = max(25, Int(pilotCohortSize.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 150)
+            pilotCohortSize = String(cohortSize)
+
+            let hiResURL = try TeamDocumentGenerator.writeHiResMediaEngineeringHandoff(
+                to: exportDirectory,
+                request: mediaRequest()
+            )
+            let realtimeURL = try TeamDocumentGenerator.writeRealtimeCommunicationHandoff(
+                to: exportDirectory,
+                request: liveCommunicationRequest()
+            )
+            let productLineURL = try TeamDocumentGenerator.writeGlobalProductLineComingSoon(
+                to: exportDirectory,
+                focus: pilotFocus,
+                cohortSize: cohortSize,
+                bodyOnly: bodyOnly
+            )
+            let pilotRunbookURL = try TeamDocumentGenerator.writePilotInteractionRunbook(
+                to: exportDirectory,
+                focus: pilotFocus,
+                cohortSize: cohortSize,
+                bodyOnly: bodyOnly
+            )
+            let roomCapacity = max(10, Int(privateJoinCapacity.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 50)
+            privateJoinCapacity = String(roomCapacity)
+            let roomRolloutURLs = try TeamDocumentGenerator.writeRoomScaleARRolloutBundle(
+                to: exportDirectory,
+                roomName: roomName,
+                wifiAlias: wifiAlias,
+                focus: pilotFocus,
+                privateCapacity: roomCapacity,
+                bodyOnly: bodyOnly
+            )
+
+            let generatedFiles = [
+                hiResURL.lastPathComponent,
+                realtimeURL.lastPathComponent,
+                productLineURL.lastPathComponent,
+                pilotRunbookURL.lastPathComponent
+            ] + roomRolloutURLs.map(\.lastPathComponent)
+
+            statusMessage = "Pilot launch package ready (COMING SOON).\n" + generatedFiles.joined(separator: "\n")
+            NotificationCenter.default.post(name: .assistantActionStatus, object: nil, userInfo: [AssistantStatusKeys.message: statusMessage])
+        } catch {
+            statusMessage = "Error: \(error.localizedDescription)"
+            NotificationCenter.default.post(name: .assistantActionStatus, object: nil, userInfo: [AssistantStatusKeys.message: statusMessage])
+        }
+    }
+
+    private func runSystemCleanSweep() {
+        var actions: [String] = []
+        var manualFollowUps: [String] = []
+
+        do {
+            if cleanupGeneratedFiles {
+                let candidates = try FileManager.default.contentsOfDirectory(
+                    at: exportDirectory,
+                    includingPropertiesForKeys: nil,
+                    options: [.skipsHiddenFiles]
+                )
+                let removable = candidates.filter { url in
+                    let ext = url.pathExtension.lowercased()
+                    return ext == "md" || ext == "txt"
+                }
+                for url in removable {
+                    try FileManager.default.removeItem(at: url)
+                    actions.append("Removed \(url.lastPathComponent).")
+                }
+                if removable.isEmpty {
+                    actions.append("No generated markdown or text files were found in the export directory.")
+                }
+            }
+
+            if cleanupCachedEntitlements {
+                UserDefaults.standard.removeObject(forKey: "grantedProducts")
+                grantedProducts = []
+                actions.append("Cleared cached entitlements.")
+            }
+
+            if cleanupResetMediaState {
+                resetMediaAndCommunicationDefaults()
+                actions.append("Reset media and communication controls to defaults.")
+            }
+
+            if cleanupAssistantMessages {
+                manualFollowUps.append("Assistant messages are in-memory per open view. Close and reopen the assistant sheet to clear the visible transcript.")
+            }
+
+            if cleanupRecordReport {
+                let reportURL = try writeCleanSweepReport(actions: actions, manualFollowUps: manualFollowUps)
+                actions.append("Wrote cleanup report: \(reportURL.lastPathComponent).")
+            }
+
+            let summary = (actions + manualFollowUps.map { "Manual follow-up: \($0)" }).joined(separator: "\n")
+            statusMessage = "System clean sweep completed.\n\(summary)"
+            NotificationCenter.default.post(name: .assistantActionStatus, object: nil, userInfo: [AssistantStatusKeys.message: statusMessage])
+        } catch {
+            statusMessage = "Error: \(error.localizedDescription)"
+            NotificationCenter.default.post(name: .assistantActionStatus, object: nil, userInfo: [AssistantStatusKeys.message: statusMessage])
+        }
+    }
+
+    private func writeCleanSweepReport(actions: [String], manualFollowUps: [String]) throws -> URL {
+        let timestamp = ISO8601DateFormatter().string(from: Date())
+        var lines: [String] = [
+            "# System Clean Sweep Report",
+            "",
+            "Generated: \(timestamp)",
+            "",
+            "## Local Cleanup Actions"
+        ]
+
+        if actions.isEmpty {
+            lines.append("- No automatic actions were selected.")
+        } else {
+            lines.append(contentsOf: actions.map { "- \($0)" })
+        }
+
+        lines.append("")
+        lines.append("## Manual Follow-Ups")
+        if manualFollowUps.isEmpty {
+            lines.append("- No manual follow-up required.")
+        } else {
+            lines.append(contentsOf: manualFollowUps.map { "- \($0)" })
+        }
+
+        lines.append("")
+        lines.append("## Scope Notice")
+        lines.append("- This clean sweep only applies to local app-generated artifacts, local cache state, and local UI defaults.")
+        lines.append("- External websites, backend services, hardware firmware, and third-party accounts require provider-side controls.")
+
+        let url = exportDirectory.appendingPathComponent("System_Clean_Sweep_Report.md")
+        try Data(lines.joined(separator: "\n").utf8).write(to: url)
+        return url
+    }
+
+    private func resetMediaAndCommunicationDefaults() {
+        mediaPlatform = .iOS
+        mediaProfile = .ultraHD20K
+        mediaQualityGoal = .qualityFirst
+        mediaOutputFormat = .heif
+        mediaFilter = .remarkable
+        faceTimeIntegration = true
+        videoChatIntegration = true
+        mediaEarlyAccessOnly = true
+        mediaJobProgress = 0
+        mediaJobID = nil
+        liveVideoEnabled = true
+        liveTextEnabled = true
+        liveVoiceEnabled = true
+        liveMinimumVideoProfile = .ultraHD20K
+        liveLatencyTier = .low
+        liveRealtimeEnabled = true
+        liveOnDemandReplayEnabled = true
+        liveMaximumParticipants = "500"
+        pilotFocus = "On-demand live interaction across hardware, software, apps, and services"
+        pilotCohortSize = "150"
+        roomName = "Main Experience Room"
+        wifiAlias = "Primary Wi-Fi"
+        privateJoinCapacity = "50"
+    }
+
     private func queueHiResBackgroundProcessing() async {
         let request = mediaRequest()
         let jobID = await HiResMediaPipeline.shared.submit(request: request)
@@ -354,6 +751,7 @@ public struct TeamExportView: View {
             requestedProfile: mediaProfile,
             qualityGoal: mediaQualityGoal,
             outputFormat: mediaOutputFormat,
+            enhancementFilter: mediaFilter,
             modules: [.teamExport, .assistant],
             featureFlags: MediaFeatureFlags(
                 enableHiResRendering: true,
