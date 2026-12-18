@@ -1,7 +1,7 @@
 import Foundation
 
 public enum DocumentBranding {
-    public struct BrandStyle {
+    public struct BrandStyle: Equatable, Hashable, Codable, Sendable {
         public let name: String
         public let accentHex: String
         public let contacts: [String]

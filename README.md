@@ -10,10 +10,13 @@ The Xcode project `Bassam Faraj (Founder & CExO).xcodeproj` has one target, a
 **Phoenix Hovan**. It supports iOS, macOS, and visionOS 26.5.
 
 The target compiles every Swift file inside the `Bassam Faraj (Founder & CExO)/`
-folder (Xcode picks up new files there automatically). One file is outside it on
-purpose and is **not compiled**: `AppHosts/BassamSFarajJrApp.swift` is an app entry
-point (`@main`) and belongs in a future app target. It opens `PhoenixHovanRootView`,
-which is not defined yet.
+folder (Xcode picks up new files there automatically). These are outside it on
+purpose and are **not compiled**:
+
+- `AppHosts/BassamSFarajJrApp.swift` is an app entry point (`@main`) and belongs in a
+  future app target. It opens `PhoenixHovanRootView`, which is not defined yet.
+- `Pending/` holds two files that depend on types missing from this repository; see
+  [Pending/README.md](Pending/README.md).
 
 There is no app target yet, so nothing installs or launches; the Fastfile's install
 and launch lanes stop with an explanation.

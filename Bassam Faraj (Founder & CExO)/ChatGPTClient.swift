@@ -58,7 +58,8 @@ public final class ChatGPTClient {
         return text
     }
 
-    private static func configurationValue(_ key: String) -> String? {
+    @usableFromInline
+    static func configurationValue(_ key: String) -> String? {
         if let value = ProcessInfo.processInfo.environment[key], !value.isEmpty {
             return value
         }
