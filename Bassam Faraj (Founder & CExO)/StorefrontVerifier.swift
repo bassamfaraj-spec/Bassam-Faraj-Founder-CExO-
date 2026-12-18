@@ -1,5 +1,11 @@
 import Foundation
 import StoreKit
+#if canImport(UIKit)
+import UIKit
+#endif
+#if canImport(AppKit)
+import AppKit
+#endif
 
 public final class StorefrontVerifier {
     public static let shared = StorefrontVerifier()
@@ -7,16 +13,16 @@ public final class StorefrontVerifier {
     public static let backendVerifyURL = URL(string: "https://bassamfaraj.com/verify/storekit")!
 
     public func restoreAndVerify() async throws -> String {
-        let result = try await AppStore.sync()
+        // sync() refreshes the device's transactions; it returns nothing.
+        try await AppStore.sync()
         var entitlementsForVerification: [[String: String]] = []
 
-        for entitlement in result.currentEntitlements {
-            let verifiedTransaction = try checkVerified(entitlement.verified)
-            var entry: [String: String] = ["productId": verifiedTransaction.productID]
-            if let transactionID = verifiedTransaction.transaction.id {
-                entry["transactionId"] = String(transactionID)
-            }
-            entitlementsForVerification.append(entry)
+        for await entitlement in Transaction.currentEntitlements {
+            let transaction = try checkVerified(entitlement)
+            entitlementsForVerification.append([
+                "productId": transaction.productID,
+                "transactionId": String(transaction.id)
+            ])
         }
 
         var request = URLRequest(url: Self.backendVerifyURL)
@@ -66,21 +72,27 @@ public final class StorefrontVerifier {
         }
     }
 
+    @MainActor
     public func manageSubscriptions() async {
-        if #available(iOS 15.0, macOS 12.0, *) {
-            // Use StoreKit's built-in manage subscriptions API if available
-            await AppStore.showManageSubscriptions()
-        } else {
-            // Fallback to opening the subscriptions URL in the App Store
-            if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
-                #if os(iOS)
-                await MainActor.run {
-                    UIApplication.shared.open(url)
-                }
-                #elseif os(macOS)
-                NSWorkspace.shared.open(url)
-                #endif
+        #if os(iOS)
+        // StoreKit's sheet needs the window scene to present in.
+        if let scene = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive })
+        {
+            do {
+                try await AppStore.showManageSubscriptions(in: scene)
+                return
+            } catch {
+                // Fall through to the App Store subscriptions page.
             }
         }
+        #endif
+        guard let url = URL(string: "https://apps.apple.com/account/subscriptions") else { return }
+        #if canImport(UIKit)
+        await UIApplication.shared.open(url)
+        #elseif canImport(AppKit)
+        NSWorkspace.shared.open(url)
+        #endif
     }
 }
