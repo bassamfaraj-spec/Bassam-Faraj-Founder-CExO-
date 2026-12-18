@@ -1,0 +1,22 @@
+# Xcode per-user state and build output
+xcuserdata/
+DerivedData/
+build/
+*.xcscmblueprint
+*.xccheckout
+
+# fastlane output
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/
+fastlane/test_output/
+
+# macOS
+.DS_Store
+
+# Secrets and signing material never belong in the repository
+.env
+.env.*
+*.p8
+*.p12
+*.mobileprovision
