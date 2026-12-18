@@ -1,0 +1,41 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  framework:
+    name: Build framework (iOS Simulator)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Show Xcode version and schemes
+        run: |
+          xcodebuild -version
+          xcodebuild -list -project "Bassam Faraj (Founder & CExO).xcodeproj"
+
+      # Same scheme and destination as the Fastfile's build_phoenix_hovan lane.
+      # Signing is off: CI checks that the sources compile, it does not sign.
+      - name: Build the Phoenix Hovan scheme
+        run: |
+          xcodebuild build \
+            -project "Bassam Faraj (Founder & CExO).xcodeproj" \
+            -scheme "Phoenix Hovan" \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO
